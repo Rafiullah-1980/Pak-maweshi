@@ -1,0 +1,24 @@
+{
+  "port": 8791,
+  "admin_email": "drrafiullahtajazai@gmail.com",
+  "admin_password": "CHOOSE-A-STRONG-PASSWORD",
+  "appwrite": {
+    "endpoint": "https://cloud.appwrite.io/v1",
+    "project": "YOUR_APPWRITE_PROJECT_ID",
+    "bucket": "YOUR_BUCKET_ID",
+    "key": "YOUR_APPWRITE_API_KEY (scopes: files.read, files.write)"
+  },
+  "github": {
+    "repo": "Rafiullah-1980/Pak-maweshi",
+    "branch": "main",
+    "path": "backend.json",
+    "token": "YOUR_GITHUB_TOKEN (contents: read and write on that repo only)"
+  },
+  "smtp": {
+    "host": "smtp.gmail.com",
+    "port": 465,
+    "user": "marwatstore.noreply@gmail.com",
+    "password": "GMAIL APP PASSWORD (16 letters, not the normal password)",
+    "from_name": "پاک مویشی"
+  }
+}
