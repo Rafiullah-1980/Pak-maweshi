@@ -123,6 +123,8 @@ nav button span{font-size:1.9rem;line-height:1.25}
 <div class="prof" id="prof"></div>
 <div class="prem" id="prem"></div>
 <div id="adm" style="display:none">
+<div class="adm"><h2>👁 صارف کی نظر سے دیکھیں</h2><p class="mt">ایڈمن کے بٹن چھپ جائیں گے اور سائٹ ویسی نظر آئے گی جیسی عام صارف کو آتی ہے۔</p><button class="btn" id="asBtn">صارف کی طرح دیکھیں</button></div>
+<div class="adm"><h2>📊 وزیٹرز اور ویوز</h2><div id="stBox">...</div><button class="btn" id="stRef">تازہ کریں</button></div>
 <div class="adm"><h2>⭐ ایڈمن: پریمیم</h2>
 <div class="row"><label>صارف کی ای میل (جس سے اس نے سائٹ پر سائن اپ کیا)</label><input type="email" id="adEm" dir="ltr" autocomplete="off"></div>
 <div class="row"><label>مدت</label><select id="adMon"><option value="1">1 ماہ (500 روپے)</option><option value="3">3 ماہ</option><option value="6">6 ماہ</option><option value="12">12 ماہ</option></select></div>
@@ -153,6 +155,7 @@ nav button span{font-size:1.9rem;line-height:1.25}
 <details class="acc"><summary>ہم سے رابطہ</summary><div><a id="waLink" href="#" target="_blank" rel="noopener">واٹس ایپ پر رابطہ کریں</a></div></details>
 </div></main>
 
+<button id="asBar" class="btn" style="display:none;position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:70;background:#6d28d9;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.3);white-space:nowrap">👁 صارف کی نظر · ایڈمن پر واپس</button>
 <nav>
 <button data-v="home" class="on"><span>🏠</span>ہوم</button>
 <button data-v="mine"><span>📣</span>میرے اشتہار</button>
@@ -301,7 +304,7 @@ $("#waLink").href="https://wa.me/"+CONF.whatsapp;
 
 function chips(){$("#chips").innerHTML=[["","🐾"],...ANIMALS].map(([n,e,f])=>`<button class="chip ${cat==n?"on":""}" data-a="${esc(n)}"><span>${f?IC(f):e}</span>${n||"سب"}</button>`).join("")}
 function card(a,own){const img=a.images&&a.images[0];
-return `<article class="ad" data-id="${esc(a.id)}" tabindex="0"><div class="ph">${a.featured?'<span class="badge">⭐ نمایاں</span>':""}${img?`<img src="${esc(img)}" alt="" loading="lazy">`:emoji(a.animal)}</div><div class="b"><div class="pr">${fmt(a.price)}</div><h3>${esc(a.title)}</h3><div class="mt">📍 ${esc(a.city)} · ${esc(a.age||"")} ${a.weight?"· "+a.weight+" کلو":""}</div>${own?`<button class="btn" data-edit="${esc(a.id)}" style="margin-top:8px;padding:5px 12px;margin-inline-end:6px">✏️ ترمیم</button><button class="btn del" data-del="${esc(a.id)}" style="margin-top:8px;padding:5px 12px">حذف کریں</button>`:""}</div></article>`}
+return `<article class="ad" data-id="${esc(a.id)}" tabindex="0"><div class="ph">${a.featured?'<span class="badge">⭐ نمایاں</span>':""}${img?`<img src="${esc(img)}" alt="" loading="lazy">`:emoji(a.animal)}</div><div class="b"><div class="pr">${fmt(a.price)}</div><h3>${esc(a.title)}</h3><div class="mt">📍 ${esc(a.city)} · ${esc(a.age||"")} ${a.weight?"· "+a.weight+" کلو":""}</div>${own?`<div class="mt">👁 ${a.views||0} ویوز</div><button class="btn" data-edit="${esc(a.id)}" style="margin-top:8px;padding:5px 12px;margin-inline-end:6px">✏️ ترمیم</button><button class="btn del" data-del="${esc(a.id)}" style="margin-top:8px;padding:5px 12px">حذف کریں</button>`:""}</div></article>`}
 let cache=[];
 async function load(){
 const q=$("#q").value.trim(),c=$("#fcity").value,p=$("#fprov").value,lo=+$("#pmin").value||0,hi=+$("#pmax").value||0,s=$("#fsort").value;
@@ -329,7 +332,7 @@ const g=a.images&&a.images.length?`<div class="gal">${a.images.map(u=>`<img src=
 $("#det").innerHTML=`${g}<h2>${esc(a.title)}</h2><div class="pr">${fmt(a.price)}</div>
 <p class="mt">📍 ${esc(a.city)} · ${esc(a.animal)} · ${esc(a.age||"")} ${a.weight?"· "+a.weight+" کلو":""}</p><p style="margin:10px 0">${esc(a.descr)}</p><p class="mt" dir="ltr" style="text-align:right">📞 ${esc(a.phone)}</p>
 <div class="acts"><a class="btn" href="tel:${tel}">📞 کال کریں</a><a class="btn alt" href="https://wa.me/${wa}" target="_blank" rel="noopener">واٹس ایپ</a></div>
-<a class="btn ghost" style="display:block;margin-top:8px" target="_blank" rel="noopener" href="https://wa.me/${CONF.whatsapp}?text=${encodeURIComponent("رپورٹ: اشتہار "+a.title+" | "+a.city+" | "+a.phone+" | ID "+a.id)}">🚩 اس اشتہار کی رپورٹ کریں</a><button class="btn ghost" data-close style="width:100%;margin-top:8px">بند کریں</button>`;$("#mDet").classList.add("on")}
+<a class="btn ghost" style="display:block;margin-top:8px" target="_blank" rel="noopener" href="https://wa.me/${CONF.whatsapp}?text=${encodeURIComponent("رپورٹ: اشتہار "+a.title+" | "+a.city+" | "+a.phone+" | ID "+a.id)}">🚩 اس اشتہار کی رپورٹ کریں</a><button class="btn ghost" data-close style="width:100%;margin-top:8px">بند کریں</button>`;$("#mDet").classList.add("on");if(vid&&!isAdmin()&&!(user&&a.user_id==user.id))call("POST","/api/ads/"+encodeURIComponent(a.id)+"/view",{vid})}
 function go(v){document.querySelectorAll(".view").forEach(e=>e.classList.toggle("on",e.id==v));document.querySelectorAll("nav [data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v==v));scrollTo(0,0);if(v=="mine")loadMine()}
 function closeAll(){document.querySelectorAll(".modal").forEach(m=>m.classList.remove("on"))}
 function msg(el,t,ok){el.textContent=t;el.className="msg"+(ok?" ok":"");el.style.display="block"}
@@ -445,7 +448,8 @@ $("#reset").onclick=()=>{cat="";$("#q").value=$("#pmin").value=$("#pmax").value=
 $("#chatBtn").onclick=()=>window.open("https://wa.me/"+CONF.whatsapp,"_blank");
 
 /* ایڈمن (صرف ایڈمن کی ای میل سے سائن اِن ہونے پر نظر آتا ہے؛ سرور بھی خود جانچتا ہے) */
-function isAdmin(){return !!(user&&user.email&&CONF.adminEmail&&user.email.toLowerCase()==CONF.adminEmail.toLowerCase())}
+var asUser=false;
+function isAdmin(){return !asUser&&!!(user&&user.email&&CONF.adminEmail&&user.email.toLowerCase()==CONF.adminEmail.toLowerCase())}
 const fmtD=d=>new Date(d).toLocaleDateString("en-GB");
 function paintAdmin(){const on=isAdmin();$("#adm").style.display=on?"block":"none";$("#prem").style.display=on?"none":"";if(on){admList();admBan()}}
 async function admList(){const box=$("#adList"),r=await call("GET","/api/admin/premium");
@@ -486,6 +490,22 @@ if(r.error)return msg($("#lkMsg"),errU(r.error));
 msg($("#lkMsg"),"لنک شامل ہو گیا۔",true);$("#lkT").value=$("#lkU").value="";loadLinks()};
 $("#lkAdm").onclick=async e=>{const b=e.target.closest("[data-ld]");if(b&&confirm("یہ لنک حذف کریں؟")){await call("DELETE","/api/admin/links/"+b.dataset.ld);loadLinks()}};
 paintAdmin=(f=>()=>{f();loadLinks()})(paintAdmin);
+
+/* وزیٹرز، ویوز اور صارف کی نظر */
+const vid=(()=>{try{let v=localStorage.getItem("pm_vid");if(!v){v=[...crypto.getRandomValues(new Uint8Array(10))].map(b=>b.toString(16).padStart(2,"0")).join("");localStorage.setItem("pm_vid",v)}return v}catch(e){return ""}})();
+setTimeout(()=>{if(vid&&!isAdmin())call("POST","/api/hit",{vid})},3000);
+async function loadStats(){const b=$("#stBox"),r=await call("GET","/api/admin/stats");
+if(r.error){b.textContent=errU(r.error);return}
+const s=r.data.stats,n=x=>(+x||0).toLocaleString("en-US"),
+cell=(t,v)=>'<div style="flex:1 1 45%;border:1px solid var(--ln);border-radius:10px;padding:10px;text-align:center"><div style="font-size:1.5rem;font-weight:800">'+n(v)+'</div><div class="mt">'+t+'</div></div>';
+b.innerHTML='<div style="display:flex;flex-wrap:wrap;gap:8px">'+cell("آج کے وزیٹرز",s.today_visitors)+cell("آج کے ویوز",s.today_views)+cell("7 دن کے وزیٹرز",s.week_visitors)+cell("کل وزیٹرز",s.total_visitors)+cell("کل اشتہاری ویوز",s.total_views)+cell("کل اشتہار",s.ads)+'</div>'
++'<h3 style="margin:12px 0 2px">پچھلے 7 دن (👤 وزیٹر · 👁 ویوز)</h3>'+s.days.map(d=>'<div class="arow"><div style="flex:1" dir="ltr">'+d.day+'</div><div>👤 '+n(d.visitors)+'</div><div>👁 '+n(d.views)+'</div></div>').join("")
++'<h3 style="margin:12px 0 2px">سب سے زیادہ دیکھے گئے اشتہار</h3>'+(s.top.length?s.top.map(t=>'<div class="arow"><div style="flex:1;direction:rtl">'+esc(t.title)+'</div><div>👁 '+n(t.views)+'</div></div>').join(""):"ابھی کوئی ویو نہیں۔")}
+$("#stRef").onclick=loadStats;
+$("#asBtn").onclick=()=>{asUser=true;$("#asBar").style.display="block";paintAdmin();load();go(document.querySelector(".view").id)};
+$("#asBar").onclick=()=>{asUser=false;$("#asBar").style.display="none";paintAdmin();load();go($("#adm").closest(".view").id)};
+paintAdmin=(f=>()=>{f();if(isAdmin())loadStats()})(paintAdmin);
+paintUser=(f=>()=>{if(!user){asUser=false;$("#asBar").style.display="none"}f()})(paintUser);
 chips();load();loadFeat();loadSp();loadLinks();
 </script>
 </body>

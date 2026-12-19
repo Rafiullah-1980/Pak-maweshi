@@ -78,7 +78,7 @@ create table if not exists ads(
   id text primary key, user_id integer not null references users(id) on delete cascade,
   animal text not null, title text not null, price integer not null, province text, city text not null,
   age text, weight integer, phone text not null, descr text, images text not null default '[]',
-  featured integer not null default 0, created_at text not null);
+  featured integer not null default 0, created_at text not null, views integer not null default 0);
 create index if not exists ads_created on ads(created_at desc);
 create index if not exists ads_filter on ads(animal, city, price);
 create table if not exists premium(user_id integer primary key references users(id) on delete cascade, until text not null);
@@ -87,6 +87,8 @@ create table if not exists banners(
   until text not null, created_at text not null);
 create table if not exists links(
   id integer primary key autoincrement, title text not null, url text not null, created_at text not null);
+create table if not exists visits(day text not null, vid text not null, primary key(day, vid));
+create table if not exists adviews(day text not null, vid text not null, ad_id text not null, primary key(day, vid, ad_id));
 create table if not exists codes(
   email text not null, purpose text not null, h text not null, expires text not null,
   tries integer not null default 0, sent text not null, primary key(email, purpose));
@@ -104,6 +106,11 @@ def now():
     return datetime.now(timezone.utc)
 
 
+def pk_day(back=0):
+    """calendar day in Pakistan time (UTC+5), `back` days ago, as YYYY-MM-DD"""
+    return (now() + timedelta(hours=5) - timedelta(days=back)).strftime("%Y-%m-%d")
+
+
 def iso(d):
     return d.isoformat(timespec="seconds")
 
@@ -119,6 +126,8 @@ def init_db():
         # accounts made before email verification existed stay verified (default 1); new signups set 0 explicitly
         if not any(r["name"] == "verified" for r in c.execute("pragma table_info(users)")):
             c.execute("alter table users add column verified integer not null default 1")
+        if not any(r["name"] == "views" for r in c.execute("pragma table_info(ads)")):
+            c.execute("alter table ads add column views integer not null default 0")
         c.execute("update users set verified=1 where email=?", (ADMIN_EMAIL,))
         if CFG["admin_password"]:
             row = c.execute("select id from users where email=?", (ADMIN_EMAIL,)).fetchone()
@@ -584,6 +593,23 @@ class H(BaseHTTPRequestHandler):
                 rows = c.execute("select id,title,url from links order by id desc limit 100").fetchall()
                 return {"data": [dict(r) for r in rows]}
 
+            if path == "/api/hit" and method == "POST":
+                vid = clean(self.json_body().get("vid"), 40)
+                if re.fullmatch(r"[A-Za-z0-9]{8,40}", vid):
+                    day = pk_day()
+                    if c.execute("select count(*) from visits where day=?", (day,)).fetchone()[0] < 50000:
+                        c.execute("insert or ignore into visits(day,vid) values(?,?)", (day, vid))
+                return {"ok": True}
+
+            m = re.fullmatch(r"/api/ads/([a-f0-9]+)/view", path)
+            if m and method == "POST":
+                vid = clean(self.json_body().get("vid"), 40)
+                if re.fullmatch(r"[A-Za-z0-9]{8,40}", vid) and c.execute("select 1 from ads where id=?", (m.group(1),)).fetchone():
+                    cur = c.execute("insert or ignore into adviews(day,vid,ad_id) values(?,?,?)", (pk_day(), vid, m.group(1)))
+                    if cur.rowcount == 1:      # one view per visitor per ad per day
+                        c.execute("update ads set views=views+1 where id=?", (m.group(1),))
+                return {"ok": True}
+
             # ---- admin only
             if path == "/api/admin/links" and method == "POST":
                 self.admin(c)
@@ -601,6 +627,21 @@ class H(BaseHTTPRequestHandler):
                 self.admin(c)
                 c.execute("delete from links where id=?", (int(m.group(1)),))
                 return {"ok": True}
+
+            if path == "/api/admin/stats" and method == "GET":
+                self.admin(c)
+                days = [pk_day(i) for i in range(7)]
+                vis = {r[0]: r[1] for r in c.execute("select day,count(*) from visits where day>=? group by day", (days[-1],))}
+                vws = {r[0]: r[1] for r in c.execute("select day,count(*) from adviews where day>=? group by day", (days[-1],))}
+                one = lambda q, *a: c.execute(q, a).fetchone()[0]
+                return {"stats": {
+                    "today_visitors": vis.get(days[0], 0), "today_views": vws.get(days[0], 0),
+                    "week_visitors": one("select count(distinct vid) from visits where day>=?", days[-1]),
+                    "total_visitors": one("select count(distinct vid) from visits"),
+                    "total_views": one("select coalesce(sum(views),0) from ads"),
+                    "ads": one("select count(*) from ads"), "users": one("select count(*) from users"),
+                    "days": [{"day": d, "visitors": vis.get(d, 0), "views": vws.get(d, 0)} for d in days],
+                    "top": [dict(r) for r in c.execute("select id,title,views from ads where views>0 order by views desc limit 10")]}}
 
             if path == "/api/admin/premium" and method == "GET":
                 self.admin(c)
