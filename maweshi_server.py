@@ -85,6 +85,8 @@ create table if not exists premium(user_id integer primary key references users(
 create table if not exists banners(
   id integer primary key autoincrement, title text not null, text text, link text, image text,
   until text not null, created_at text not null);
+create table if not exists links(
+  id integer primary key autoincrement, title text not null, url text not null, created_at text not null);
 create table if not exists codes(
   email text not null, purpose text not null, h text not null, expires text not null,
   tries integer not null default 0, sent text not null, primary key(email, purpose));
@@ -323,7 +325,7 @@ class H(BaseHTTPRequestHandler):
     def cors(self):
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, bypass-tunnel-reminder")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
         self.send_header("Access-Control-Max-Age", "86400")
 
     def send_json(self, code, obj):
@@ -414,6 +416,7 @@ class H(BaseHTTPRequestHandler):
 
     do_GET = lambda self: self.dispatch("GET")
     do_POST = lambda self: self.dispatch("POST")
+    do_PUT = lambda self: self.dispatch("PUT")
     do_DELETE = lambda self: self.dispatch("DELETE")
     do_OPTIONS = lambda self: self.dispatch("OPTIONS")
 
@@ -543,6 +546,8 @@ class H(BaseHTTPRequestHandler):
                 return self.create_ad(c)
 
             m = re.fullmatch(r"/api/ads/([a-f0-9]+)", path)
+            if m and method == "PUT":
+                return self.update_ad(c, m.group(1))
             if m and method == "DELETE":
                 u = self.auth(c)
                 ad = c.execute("select * from ads where id=?", (m.group(1),)).fetchone()
@@ -575,7 +580,28 @@ class H(BaseHTTPRequestHandler):
                                  (iso(now()),)).fetchall()
                 return {"data": [dict(r) for r in rows]}
 
+            if path == "/api/links" and method == "GET":
+                rows = c.execute("select id,title,url from links order by id desc limit 100").fetchall()
+                return {"data": [dict(r) for r in rows]}
+
             # ---- admin only
+            if path == "/api/admin/links" and method == "POST":
+                self.admin(c)
+                j = self.json_body()
+                title, url = clean(j.get("title"), 120), clean(j.get("url"), 400)
+                if not title or not re.match(r"https?://", url):
+                    raise ApiError(400, "bad_link")
+                if c.execute("select count(*) from links").fetchone()[0] >= 100:
+                    raise ApiError(400, "too_many_links")
+                c.execute("insert into links(title,url,created_at) values(?,?,?)", (title, url, iso(now())))
+                return {"ok": True}
+
+            m = re.fullmatch(r"/api/admin/links/(\d+)", path)
+            if m and method == "DELETE":
+                self.admin(c)
+                c.execute("delete from links where id=?", (int(m.group(1)),))
+                return {"ok": True}
+
             if path == "/api/admin/premium" and method == "GET":
                 self.admin(c)
                 rows = c.execute("select u.email, p.until from premium p join users u on u.id=p.user_id order by p.until desc").fetchall()
@@ -713,6 +739,37 @@ class H(BaseHTTPRequestHandler):
                   (aid, u["id"], animal, title, price, clean(j.get("province"), 60), city, clean(j.get("age"), 40), weight,
                    phone, clean(j.get("descr"), 2000), json.dumps(imgs), 1 if (prem or is_admin) else 0, iso(now())))
         return {"id": aid}
+
+
+    def update_ad(self, c, aid):
+        u = self.auth(c)
+        ad = c.execute("select * from ads where id=?", (aid,)).fetchone()
+        if not ad:
+            raise ApiError(404, "not_found")
+        if ad["user_id"] != u["id"] and u["email"].lower() != ADMIN_EMAIL:
+            raise ApiError(403, "not allowed")
+        j = self.json_body()
+        title, city, animal = clean(j.get("title"), 120), clean(j.get("city"), 60), clean(j.get("animal"), 40)
+        try:
+            price = int(j.get("price"))
+        except (TypeError, ValueError):
+            price = 0
+        phone = clean(j.get("phone"), 20)
+        if not title or not city or not animal or price <= 0 or not re.fullmatch(r"\+?\d{6,16}", phone):
+            raise ApiError(400, "bad_ad")
+        imgs = j.get("images") or []
+        if not isinstance(imgs, list) or len(imgs) > 4 or not all(image_ok(x) for x in imgs):
+            raise ApiError(400, "bad_image")
+        try:
+            weight = int(j.get("weight")) if j.get("weight") else None
+        except (TypeError, ValueError):
+            weight = None
+        old = json.loads(ad["images"] or "[]")
+        c.execute("update ads set animal=?,title=?,price=?,province=?,city=?,age=?,weight=?,phone=?,descr=?,images=? where id=?",
+                  (animal, title, price, clean(j.get("province"), 60), city, clean(j.get("age"), 40), weight,
+                   phone, clean(j.get("descr"), 2000), json.dumps(imgs), aid))
+        drop_images([x for x in old if x not in imgs])   # only pictures that belonged to this ad
+        return {"ok": True}
 
 
 def main():

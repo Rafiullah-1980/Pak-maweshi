@@ -82,6 +82,8 @@ nav button span{font-size:1.9rem;line-height:1.25}
 .adm .btn{width:100%;margin-top:6px}.arow{display:flex;gap:8px;align-items:center;border-top:1px solid var(--ln);padding:8px 0;font-size:.9rem}
 .arow .em{flex:1;direction:ltr;text-align:left;overflow-wrap:anywhere}.arow .dt{color:var(--mu);white-space:nowrap}.arow .dt.old{color:var(--red)}
 .arow button{border:1px solid var(--ln);background:none;color:var(--tx);border-radius:8px;padding:3px 10px;font:inherit;cursor:pointer}
+.pw{position:relative}.pw input{width:100%;padding-inline-end:44px}.pw .eye{position:absolute;top:50%;inset-inline-end:6px;transform:translateY(-50%);border:0;background:none;font-size:1.2rem;line-height:1;cursor:pointer;padding:6px 8px;color:var(--mu)}
+.lk{display:block;padding:10px 12px;margin:6px 0;border:1px solid var(--ln);border-radius:10px;background:var(--card);color:var(--tx);text-decoration:none;font-weight:600;overflow-wrap:anywhere}.lk small{display:block;color:var(--mu);font-weight:400;direction:ltr;text-align:left;font-size:.78rem}
 </style>
 </head>
 <body>
@@ -132,12 +134,17 @@ nav button span{font-size:1.9rem;line-height:1.25}
 <div class="row"><label>تصویر (اختیاری)</label><input type="file" id="bnI" accept="image/*"></div>
 <div class="row"><label>کتنے دن</label><select id="bnD"><option value="7">7 دن (300 روپے)</option><option value="15">15 دن (500 روپے)</option><option value="30">30 دن (1000 روپے)</option></select></div>
 <button class="btn" id="bnGo">شامل کریں</button><div class="msg" id="bnMsg"></div><div id="bnList"></div></div>
+<div class="adm"><h2>🔗 مفید ویب لنکس (صرف ایڈمن)</h2>
+<div class="row"><label>عنوان</label><input id="lkT" maxlength="120"></div>
+<div class="row"><label>لنک (https:// سے شروع)</label><input id="lkU" dir="ltr" style="text-align:left" autocomplete="off"></div>
+<button class="btn" id="lkGo">لنک شامل کریں</button><div class="msg" id="lkMsg"></div><div id="lkAdm"></div></div>
 <div class="adm"><h2>پریمیم صارفین</h2><div id="adList">...</div></div>
 <div class="adm"><h2>🔑 صارف کا پاس ورڈ بدلیں</h2>
 <div class="row"><label>صارف کی ای میل</label><input type="email" id="rsEm" dir="ltr" autocomplete="off"></div>
 <div class="row"><label>نیا پاس ورڈ (کم از کم 6 حروف)</label><input id="rsPw" dir="ltr" autocomplete="off"></div>
 <button class="btn" id="rsGo">پاس ورڈ بدلیں</button><div class="msg" id="rsMsg"></div></div>
 </div>
+<div id="lkBox" style="display:none"><h2>🔗 مفید لنکس</h2><div id="lkList"></div></div>
 <h2>مزید</h2>
 <details class="acc"><summary>مویشی کی اقسام</summary><div id="cats"></div></details>
 <details class="acc"><summary>صوبے اور شہر</summary><div id="regs"></div></details>
@@ -161,7 +168,7 @@ nav button span{font-size:1.9rem;line-height:1.25}
 <div class="row" id="aNameRow" style="display:none"><label>آپ کا نام</label><input id="aName" autocomplete="name"></div>
 <div class="row"><label>ای میل</label><input id="aEmail" type="email" required autocomplete="email" dir="ltr"></div>
 <div class="row" id="aCodeRow" style="display:none"><label>تصدیقی کوڈ (6 ہندسے، ای میل میں آیا ہے)</label><input id="aCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" dir="ltr"></div>
-<div class="row" id="aPassRow"><label id="aPassLbl">پاس ورڈ (کم از کم 6 حروف)</label><input id="aPass" type="password" minlength="6" required autocomplete="current-password" dir="ltr"></div>
+<div class="row" id="aPassRow"><label id="aPassLbl">پاس ورڈ (کم از کم 6 حروف)</label><div class="pw"><input id="aPass" type="password" minlength="6" required autocomplete="current-password" dir="ltr"><button type="button" class="eye" id="aEye" aria-label="پاس ورڈ دکھائیں">👁</button></div></div>
 <div class="msg" id="aMsg"></div>
 <div class="acts"><button class="btn" id="aGo">سائن اِن کریں</button><button type="button" class="btn ghost" data-close>بند کریں</button></div>
 <p style="margin-top:12px"><a href="#" id="aSwitch">نیا اکاؤنٹ بنائیں</a> · <a href="#" id="aForgot">پاس ورڈ بھول گئے؟</a><a href="#" id="aResend" style="display:none">کوڈ دوبارہ بھیجیں</a></p>
@@ -169,7 +176,7 @@ nav button span{font-size:1.9rem;line-height:1.25}
 
 <!-- بیچیں -->
 <div class="modal" id="mSell"><div class="sheet">
-<h2>اپنا جانور بیچیں</h2>
+<h2 id="sellH">اپنا جانور بیچیں</h2>
 <form id="form">
 <div class="row"><label>جانور</label><select id="sa"></select></div>
 <div class="row"><label>عنوان</label><input id="st" required maxlength="120" placeholder="مثلاً: صحت مند فریزین گائے"></div>
@@ -237,7 +244,7 @@ $("#net").style.display="block";
 return{data:null,error:{message:"offline"}}}
 const fixImg=u=>u&&String(u).startsWith("/u/")?API.base+u:u;
 const fixAd=a=>({...a,images:(a.images||[]).map(fixImg)});
-const ERR={bad_login:"ای میل یا پاس ورڈ درست نہیں۔",email_exists:"یہ ای میل پہلے سے موجود ہے۔",bad_email:"ای میل درست نہیں۔",bad_password:"پاس ورڈ کم از کم 6 حروف کا ہو۔",reserved_email:"یہ ای میل استعمال نہیں ہو سکتی۔",too_many_attempts:"بہت زیادہ کوششیں۔ 10 منٹ بعد دوبارہ کریں۔",offline:"سرور سے رابطہ نہیں ہو سکا۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔","not allowed":"آپ کو اس کی اجازت نہیں۔","user not found":"اس ای میل سے کوئی اکاؤنٹ نہیں ملا۔ صارف پہلے سائن اپ کرے۔",storage_failed:"تصویر محفوظ نہیں ہو سکی۔ دوبارہ کوشش کریں۔",bad_image:"تصویر درست نہیں (JPEG/PNG/WebP، 2 MB تک)۔",login_required:"پہلے سائن اِن کریں۔",not_verified:"پہلے ای میل کی تصدیق کریں۔",bad_code:"کوڈ درست نہیں۔",code_expired:"کوڈ کی مدت ختم ہو گئی۔ نیا کوڈ منگوائیں۔",wait_a_minute:"ایک منٹ بعد دوبارہ کوشش کریں۔",email_failed:"ای میل نہیں بھیجی جا سکی۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔",email_not_configured:"ای میل کی سہولت ابھی چالو نہیں۔ واٹس ایپ پر رابطہ کریں۔"};
+const ERR={bad_ad:"اشتہار کی معلومات درست نہیں۔ عنوان، قیمت اور رابطہ نمبر چیک کریں۔",bad_link:"لنک درست نہیں۔ https:// سے شروع کریں۔",too_many_links:"لنکس کی حد پوری ہو گئی۔",bad_login:"ای میل یا پاس ورڈ درست نہیں۔",email_exists:"یہ ای میل پہلے سے موجود ہے۔",bad_email:"ای میل درست نہیں۔",bad_password:"پاس ورڈ کم از کم 6 حروف کا ہو۔",reserved_email:"یہ ای میل استعمال نہیں ہو سکتی۔",too_many_attempts:"بہت زیادہ کوششیں۔ 10 منٹ بعد دوبارہ کریں۔",offline:"سرور سے رابطہ نہیں ہو سکا۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔","not allowed":"آپ کو اس کی اجازت نہیں۔","user not found":"اس ای میل سے کوئی اکاؤنٹ نہیں ملا۔ صارف پہلے سائن اپ کرے۔",storage_failed:"تصویر محفوظ نہیں ہو سکی۔ دوبارہ کوشش کریں۔",bad_image:"تصویر درست نہیں (JPEG/PNG/WebP، 2 MB تک)۔",login_required:"پہلے سائن اِن کریں۔",not_verified:"پہلے ای میل کی تصدیق کریں۔",bad_code:"کوڈ درست نہیں۔",code_expired:"کوڈ کی مدت ختم ہو گئی۔ نیا کوڈ منگوائیں۔",wait_a_minute:"ایک منٹ بعد دوبارہ کوشش کریں۔",email_failed:"ای میل نہیں بھیجی جا سکی۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔",email_not_configured:"ای میل کی سہولت ابھی چالو نہیں۔ واٹس ایپ پر رابطہ کریں۔"};
 const errU=e=>ERR[e&&e.message]||("خرابی: "+((e&&e.message)||e));
 function Q(t){this.t=t;this.p={};this.m="get"}
 Q.prototype={select(){return this},limit(n){this.p.limit=n;return this},
@@ -294,7 +301,7 @@ $("#waLink").href="https://wa.me/"+CONF.whatsapp;
 
 function chips(){$("#chips").innerHTML=[["","🐾"],...ANIMALS].map(([n,e,f])=>`<button class="chip ${cat==n?"on":""}" data-a="${esc(n)}"><span>${f?IC(f):e}</span>${n||"سب"}</button>`).join("")}
 function card(a,own){const img=a.images&&a.images[0];
-return `<article class="ad" data-id="${esc(a.id)}" tabindex="0"><div class="ph">${a.featured?'<span class="badge">⭐ نمایاں</span>':""}${img?`<img src="${esc(img)}" alt="" loading="lazy">`:emoji(a.animal)}</div><div class="b"><div class="pr">${fmt(a.price)}</div><h3>${esc(a.title)}</h3><div class="mt">📍 ${esc(a.city)} · ${esc(a.age||"")} ${a.weight?"· "+a.weight+" کلو":""}</div>${own?`<button class="btn del" data-del="${esc(a.id)}" style="margin-top:8px;padding:5px 12px">حذف کریں</button>`:""}</div></article>`}
+return `<article class="ad" data-id="${esc(a.id)}" tabindex="0"><div class="ph">${a.featured?'<span class="badge">⭐ نمایاں</span>':""}${img?`<img src="${esc(img)}" alt="" loading="lazy">`:emoji(a.animal)}</div><div class="b"><div class="pr">${fmt(a.price)}</div><h3>${esc(a.title)}</h3><div class="mt">📍 ${esc(a.city)} · ${esc(a.age||"")} ${a.weight?"· "+a.weight+" کلو":""}</div>${own?`<button class="btn" data-edit="${esc(a.id)}" style="margin-top:8px;padding:5px 12px;margin-inline-end:6px">✏️ ترمیم</button><button class="btn del" data-del="${esc(a.id)}" style="margin-top:8px;padding:5px 12px">حذف کریں</button>`:""}</div></article>`}
 let cache=[];
 async function load(){
 const q=$("#q").value.trim(),c=$("#fcity").value,p=$("#fprov").value,lo=+$("#pmin").value||0,hi=+$("#pmax").value||0,s=$("#fsort").value;
@@ -386,8 +393,20 @@ sb.auth.getSession().then(({data})=>{user=data.session?data.session.user:null;pa
 
 /* تصاویر */
 function shrink(file){return new Promise((ok,bad)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const k=Math.min(1,1200/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*k;c.height=im.height*k;c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):bad(),"image/jpeg",.8)};im.onerror=bad;im.src=u})}
-$("#si").onchange=e=>{files=[...e.target.files].slice(0,4);$("#thumbs").innerHTML=files.map(f=>`<img src="${URL.createObjectURL(f)}" alt="">`).join("")};
-$("#sellBtn").onclick=()=>{if(!user)return openAuth("in");$("#sMsg").style.display="none";$("#mSell").classList.add("on")};
+let editId=null,keep=[];
+const unfix=u=>String(u).replace(/^https?:\/\/[^/]+(?=\/u\/[a-f0-9]{24}\.)/,"");
+function thumbsPaint(){$("#thumbs").innerHTML=keep.map((u,i)=>`<span style="position:relative;display:inline-block"><img src="${esc(u)}" alt=""><button type="button" data-rmimg="${i}" aria-label="تصویر ہٹائیں" style="position:absolute;top:2px;inset-inline-start:2px;border:0;background:#c0392b;color:#fff;border-radius:50%;width:24px;height:24px;line-height:24px;padding:0;cursor:pointer">×</button></span>`).join("")+files.map(f=>`<img src="${URL.createObjectURL(f)}" alt="">`).join("")}
+function sellMode(edit){$("#sellH").textContent=edit?"اشتہار میں ترمیم":"اپنا جانور بیچیں";$("#post").textContent=edit?"تبدیلیاں محفوظ کریں":"اشتہار لگائیں"}
+$("#si").onchange=e=>{files=[...e.target.files].slice(0,Math.max(0,4-keep.length));thumbsPaint()};
+function openEdit(id){const a=[...cache].reverse().find(x=>x.id==id)||feat.find(x=>x.id==id);if(!a)return;
+$("#form").reset();editId=a.id;files=[];keep=(a.images||[]).slice(0,4);
+$("#sa").value=a.animal;$("#st").value=a.title;$("#sp").value=a.price;
+if(a.province)$("#sprov").value=a.province;cityFor("#sprov","#sc");$("#sc").value=a.city;
+$("#sg").value=a.age||"";$("#sw").value=a.weight||"";$("#sd").value=a.descr||"";
+const ph=String(a.phone||""),codes=[...$("#scc").options].map(o=>o.value).sort((x,y)=>y.length-x.length),cc=codes.find(c=>ph.startsWith(c));
+if(cc){$("#scc").value=cc;$("#sn").value=ph.slice(cc.length)}else $("#sn").value=ph.replace(/\D/g,"");
+thumbsPaint();sellMode(true);$("#sMsg").style.display="none";$("#mSell").classList.add("on")}
+$("#sellBtn").onclick=()=>{if(!user)return openAuth("in");if(editId){editId=null;keep=[];files=[];$("#form").reset();cityFor("#sprov","#sc");thumbsPaint();sellMode(false)}$("#sMsg").style.display="none";$("#mSell").classList.add("on")};
 $("#form").onsubmit=async e=>{e.preventDefault();
 let dg=$("#sn").value.replace(/\D/g,"").replace(/^0+/,"");const cc=$("#scc").value,cd=cc.slice(1);
 if(dg.startsWith(cd)&&dg.length>=cd.length+9)dg=dg.slice(cd.length);
@@ -399,9 +418,11 @@ const urls=[];
 for(let i=0;i<files.length;i++){const blob=await shrink(files[i]),path=`${user.id}/${Date.now()}-${i}.jpg`;
 const {error}=await sb.storage.from("ad-images").upload(path,blob,{contentType:"image/jpeg"});if(error)throw error;
 urls.push(sb.storage.from("ad-images").getPublicUrl(path).data.publicUrl)}
-const {error}=await sb.from("ads").insert({animal:$("#sa").value,title:$("#st").value.trim(),price:+$("#sp").value,province:$("#sprov").value,city:$("#sc").value,age:$("#sg").value.trim(),weight:+$("#sw").value||null,phone:phone,descr:$("#sd").value.trim(),images:urls});
+const body={animal:$("#sa").value,title:$("#st").value.trim(),price:+$("#sp").value,province:$("#sprov").value,city:$("#sc").value,age:$("#sg").value.trim(),weight:+$("#sw").value||null,phone:phone,descr:$("#sd").value.trim()};
+let error;if(editId){const r=await call("PUT","/api/ads/"+encodeURIComponent(editId),{...body,images:[...keep.map(unfix),...urls]});error=r.error}
+else{({error}=await sb.from("ads").insert({...body,images:urls}))}
 if(error)throw error;
-$("#form").reset();files=[];$("#thumbs").innerHTML="";cityFor("#sprov","#sc");closeAll();load();loadFeat();loadSp();go("mine")
+$("#form").reset();files=[];keep=[];editId=null;sellMode(false);thumbsPaint();cityFor("#sprov","#sc");closeAll();load();loadFeat();loadSp();go("mine")
 }catch(err){msg($("#sMsg"),String(err&&err.message).includes("daily_limit")?"آج کے لیے اشتہاروں کی حد پوری ہو گئی۔ کل دوبارہ لگائیں، یا زیادہ اشتہاروں کے لیے پریمیم اکاؤنٹ لیں۔":"اشتہار نہیں لگ سکا۔ تصویر یا انٹرنیٹ چیک کر کے دوبارہ کوشش کریں۔ [تکنیکی وجہ: "+((err&&err.message)||err)+"]");console.error(err)}
 btn.disabled=false};
 
@@ -412,6 +433,8 @@ if(t.classList.contains("modal")){t.classList.remove("on");return}
 const pb=t.closest("[data-prem]");if(pb){window.open("https://wa.me/"+CONF.whatsapp+"?text="+encodeURIComponent("پریمیم اکاؤنٹ لینا ہے۔ میری ای میل: "+(user?user.email:"")),"_blank");return}
 const au=t.closest("[data-auth]");if(au){openAuth(au.dataset.auth);return}
 if(t.id=="outBtn"){signOut();return}
+const rm=t.closest("[data-rmimg]");if(rm){keep.splice(+rm.dataset.rmimg,1);thumbsPaint();return}
+const ed=t.closest("[data-edit]");if(ed){openEdit(ed.dataset.edit);return}
 const dl=t.closest("[data-del]");if(dl){if(confirm("کیا یہ اشتہار حذف کرنا ہے؟")){const {error}=await sb.from("ads").delete().eq("id",dl.dataset.del);if(!error){loadMine();load();loadFeat()}}return}
 const ch=t.closest(".chip");if(ch){cat=ch.dataset.a;chips();load();return}
 const ad=t.closest(".ad");if(ad){openAd(ad.dataset.id);return}
@@ -450,7 +473,20 @@ $("#bnList").onclick=async e=>{const b=e.target.closest("[data-bd]");if(b&&confi
 $("#rsGo").onclick=async()=>{const em=$("#rsEm").value.trim(),pw=$("#rsPw").value;if(!em||pw.length<6)return msg($("#rsMsg"),"ای میل اور کم از کم 6 حروف کا پاس ورڈ لکھیں۔");
 const r=await call("POST","/api/admin/reset",{email:em,password:pw});if(r.error)return msg($("#rsMsg"),errU(r.error));
 msg($("#rsMsg"),"پاس ورڈ بدل دیا گیا۔ صارف کو بتا دیں۔",true);$("#rsEm").value=$("#rsPw").value=""};
-chips();load();loadFeat();loadSp();
+
+$("#aEye").onclick=()=>{const i=$("#aPass"),s=i.type=="password";i.type=s?"text":"password";$("#aEye").textContent=s?"🙈":"👁"};
+async function loadLinks(){const r=await call("GET","/api/links"),d=(r.data&&r.data.data)||[];
+$("#lkBox").style.display=d.length?"block":"none";
+$("#lkList").innerHTML=d.map(x=>'<a class="lk" href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">'+esc(x.title)+'<small>'+esc(x.url)+'</small></a>').join("");
+if(isAdmin())$("#lkAdm").innerHTML=d.map(x=>'<div class="arow"><div class="em" style="direction:rtl;text-align:right">'+esc(x.title)+'</div><button data-ld="'+x.id+'">حذف</button></div>').join("")||"ابھی کوئی لنک نہیں۔"}
+$("#lkGo").onclick=async()=>{const t=$("#lkT").value.trim(),u=$("#lkU").value.trim();
+if(!t||!/^https?:\/\//i.test(u))return msg($("#lkMsg"),"عنوان لکھیں اور لنک https:// سے شروع کریں۔");
+const b=$("#lkGo");b.disabled=true;const r=await call("POST","/api/admin/links",{title:t,url:u});b.disabled=false;
+if(r.error)return msg($("#lkMsg"),errU(r.error));
+msg($("#lkMsg"),"لنک شامل ہو گیا۔",true);$("#lkT").value=$("#lkU").value="";loadLinks()};
+$("#lkAdm").onclick=async e=>{const b=e.target.closest("[data-ld]");if(b&&confirm("یہ لنک حذف کریں؟")){await call("DELETE","/api/admin/links/"+b.dataset.ld);loadLinks()}};
+paintAdmin=(f=>()=>{f();loadLinks()})(paintAdmin);
+chips();load();loadFeat();loadSp();loadLinks();
 </script>
 </body>
 </html>
