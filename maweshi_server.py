@@ -146,7 +146,7 @@ def sniff(data):
 
 
 def aw_headers():
-    return {"X-Appwrite-Project": AW["project"], "X-Appwrite-Key": AW["key"]}
+    return {"X-Appwrite-Project": AW["project"], "X-Appwrite-Key": AW["key"], "User-Agent": "maweshi-phone"}
 
 
 def aw_public(fid):
